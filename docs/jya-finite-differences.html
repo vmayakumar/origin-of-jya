@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aryabhata Jya and Finite Differences</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --axis: #2f3437;
+      --grid: #d8dde0;
+      --arc: #111;
+      --ray: #aeb6bb;
+      --height: #d946ef;
+      --point: #e11d48;
+      --j: #2563eb;
+      --d: #2f8f46;
+      --e: #111;
+      --abs-e: #00cfff;
+      --bg: #f6f7f8;
+      --panel: #fff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: #111;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: 100vw;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-link {
+      color: #2563eb;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .back-link:hover,
+    .back-link:focus-visible {
+      text-decoration: underline;
+    }
+
+    button {
+      border: 1px solid #b9c1c7;
+      background: #fff;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #chart {
+      width: 100%;
+      height: calc(100vh - 82px);
+      display: block;
+      background: var(--panel);
+      border: 1px solid #c7cdd1;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .label {
+      font-size: 13px;
+      fill: #222;
+    }
+
+    .tick {
+      font-size: 11px;
+      fill: #42484c;
+    }
+
+    .grid {
+      stroke: var(--grid);
+      stroke-width: 1;
+    }
+
+    .axis {
+      stroke: var(--axis);
+      stroke-width: 1.4;
+    }
+
+    .formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 18px;
+      fill: #111;
+    }
+
+    .formula-small {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      fill: #4b5358;
+    }
+
+    .caption-small {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      fill: #4b5358;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Aryabhata Jya, finite differences, and E = -J / 225</h1>
+      <div class="header-actions">
+        <a class="back-link" href="jya-animation.html">← All diagrams</a>
+        <button id="restart" type="button">Restart</button>
+      </div>
+    </header>
+    <svg id="chart" viewBox="0 0 1900 900" role="img" aria-label="Animated Jya construction and difference graphs"></svg>
+  </main>
+
+  <script>
+    const svg = document.getElementById("chart");
+    const restart = document.getElementById("restart");
+    const ns = "http://www.w3.org/2000/svg";
+
+    const panels = {
+      quadrant: { x: 40, y: 40, width: 720, height: 360 },
+      j: { x: 840, y: 40, width: 700, height: 360 },
+      d: { x: 40, y: 500, width: 720, height: 340 },
+      e: { x: 840, y: 500, width: 700, height: 340 }
+    };
+
+    let data;
+    let timer;
+
+    function el(name, attrs = {}, text = "") {
+      const node = document.createElementNS(ns, name);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+      if (text) node.textContent = text;
+      svg.appendChild(node);
+      return node;
+    }
+
+    function line(x1, y1, x2, y2, color, width = 2, opacity = 1) {
+      el("line", { x1, y1, x2, y2, stroke: color, "stroke-width": width, opacity });
+    }
+
+    function path(points, color, width = 2, opacity = 1) {
+      if (!points.length) return;
+      const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+      el("path", { d, fill: "none", stroke: color, "stroke-width": width, opacity });
+    }
+
+    function dot(x, y, color, radius = 3) {
+      el("circle", { cx: x, cy: y, r: radius, fill: color });
+    }
+
+    function text(x, y, value, cls = "label", anchor = "middle") {
+      el("text", { x, y, class: cls, "text-anchor": anchor }, value);
+    }
+
+    function rect(x, y, width, height, attrs = {}) {
+      el("rect", { x, y, width, height, ...attrs });
+    }
+
+    function scaleLinear(domainMin, domainMax, rangeMin, rangeMax) {
+      return value => rangeMin + ((value - domainMin) / (domainMax - domainMin)) * (rangeMax - rangeMin);
+    }
+
+    function drawAxes(panel, xDomain, yDomain, xLabel, yLabel) {
+      const x = scaleLinear(xDomain[0], xDomain[1], panel.x, panel.x + panel.width);
+      const y = scaleLinear(yDomain[0], yDomain[1], panel.y + panel.height, panel.y);
+
+      for (let i = 0; i <= 6; i++) {
+        const xx = panel.x + (panel.width * i) / 6;
+        line(xx, panel.y, xx, panel.y + panel.height, "var(--grid)", 1);
+      }
+      for (let i = 0; i <= 5; i++) {
+        const yy = panel.y + (panel.height * i) / 5;
+        line(panel.x, yy, panel.x + panel.width, yy, "var(--grid)", 1);
+      }
+
+      line(panel.x, panel.y + panel.height, panel.x + panel.width, panel.y + panel.height, "var(--axis)", 1.4);
+      line(panel.x, panel.y, panel.x, panel.y + panel.height, "var(--axis)", 1.4);
+      text(panel.x + panel.width / 2, panel.y + panel.height + 34, xLabel);
+      text(panel.x - 28, panel.y + panel.height / 2, yLabel);
+      return { x, y };
+    }
+
+    function drawQuadrant(points, radius, step) {
+      const panel = panels.quadrant;
+      const x = scaleLinear(0, radius * 1.08, panel.x, panel.x + panel.width);
+      const y = scaleLinear(0, radius * 1.08, panel.y + panel.height, panel.y);
+      text(panel.x, panel.y - 14, `R=${radius}, step ${step}/24`, "title", "start");
+
+      line(x(0), y(0), x(radius * 1.08), y(0), "#ff9828", 2);
+      line(x(0), y(0), x(0), y(radius * 1.08), "#ff9828", 2);
+
+      const arc = [];
+      for (let i = 0; i <= 96; i++) {
+        const a = (Math.PI / 2) * (i / 96);
+        arc.push({ x: x(radius * Math.cos(a)), y: y(radius * Math.sin(a)) });
+      }
+      path(arc, "var(--arc)", 2);
+
+      points.forEach(point => {
+        const angle = point.angleDeg * Math.PI / 180;
+        const cx = radius * Math.cos(angle);
+        const cy = radius * Math.sin(angle);
+        line(x(0), y(0), x(cx), y(cy), "var(--ray)", 1.2, 0.8);
+        line(x(cx), y(0), x(cx), y(point.j), "var(--height)", 2);
+        dot(x(cx), y(point.j), "var(--point)", 2.5);
+      });
+    }
+
+    function drawSeries(panel, points, yKey, color, title, yDomain, extra = null) {
+      text(panel.x, panel.y - 14, title, "title", "start");
+      const axes = drawAxes(panel, [0, 90], yDomain, "angle", yKey);
+      const series = points.map(p => ({ x: axes.x(p.angleDeg), y: axes.y(p[yKey]) }));
+      path(series, color, 2);
+      series.forEach(p => dot(p.x, p.y, "var(--point)", 2));
+      if (extra) extra(axes);
+    }
+
+    function drawDependencyBox(current, next) {
+      const x = 1560;
+      const y = 58;
+      const width = 320;
+      const height = 405;
+
+      rect(x, y, width, height, {
+        rx: 12,
+        ry: 12,
+        fill: "#f8fafb",
+        stroke: "#cbd3d8",
+        "stroke-width": 1.4
+      });
+
+      text(x + 18, y + 34, "Dependency chain", "title", "start");
+      text(x + 24, y + 76, `Current J = ${current.j.toFixed(2)}`, "formula", "start");
+      text(x + 24, y + 106, "↓", "formula", "start");
+      text(x + 24, y + 136, `Current E = -J/225`, "formula", "start");
+      text(x + 24, y + 162, `          = ${current.e.toFixed(2)}`, "formula-small", "start");
+      text(x + 24, y + 184, "↓", "formula", "start");
+      text(x + 24, y + 202, `Next D = D + E`, "formula", "start");
+      text(x + 24, y + 228, `       = ${next ? next.d.toFixed(2) : current.d.toFixed(2)}`, "formula-small", "start");
+      text(x + 24, y + 258, "↓", "formula", "start");
+      text(x + 24, y + 288, `Next J = J + Next D`, "formula", "start");
+      text(x + 24, y + 314, `       = ${next ? next.j.toFixed(2) : current.j.toFixed(2)}`, "formula-small", "start");
+
+      text(x + 18, y + 356, "Aryabhata's algorithm:", "formula-small", "start");
+      text(x + 18, y + 378, "Current J determines E;", "caption-small", "start");
+      text(x + 18, y + 398, "E updates D; D generates next J.", "caption-small", "start");
+    }
+
+    function render(step) {
+      svg.replaceChildren();
+      const points = data.points.slice(0, step + 1);
+      drawQuadrant(points, data.radius, step);
+      drawSeries(panels.j, points, "j", "var(--j)", "J: vertical sine height", [0, data.radius * 1.1]);
+      drawSeries(panels.d, points, "d", "var(--d)", "D: first difference", [-20, 240]);
+      drawSeries(panels.e, points, "e", "var(--e)", "E = -J / 225 and |E|", [-18, 18], axes => {
+        const absSeries = points.map(p => ({ x: axes.x(p.angleDeg), y: axes.y(p.absE) }));
+        const reference = points.map(p => ({ x: axes.x(p.angleDeg), y: axes.y(p.negativeJOver225) }));
+        path(absSeries, "var(--abs-e)", 2.5);
+        path(reference, "var(--point)", 0, 1);
+        reference.forEach(p => dot(p.x, p.y, "var(--point)", 2));
+      });
+      drawDependencyBox(data.points[step], data.points[Math.min(step + 1, data.points.length - 1)]);
+    }
+
+    function play() {
+      clearInterval(timer);
+      let step = 0;
+      render(step);
+      timer = setInterval(() => {
+        step += 1;
+        render(step);
+        if (step >= data.points.length - 1) clearInterval(timer);
+      }, 250);
+    }
+
+    restart.addEventListener("click", play);
+
+    fetch("../data/jya-points.json")
+      .then(response => {
+        if (!response.ok) throw new Error(`Could not load JSON: ${response.status}`);
+        return response.json();
+      })
+      .then(json => {
+        data = json;
+        play();
+      })
+      .catch(error => {
+        text(40, 80, error.message, "title", "start");
+        text(40, 112, "Run: sbt \"runMain jya.JyaJsonMain\", then serve the repo root with a local web server.", "label", "start");
+      });
+  </script>
+</body>
+</html>

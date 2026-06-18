@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aryabhata's Approximation of Pi</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --grid: #d8dde0;
+      --lower: #2563eb;
+      --upper: #d97706;
+      --target: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f6f7f8;
+      color: #17191b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(1500px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 27px;
+      letter-spacing: 0;
+    }
+
+    .back-link {
+      color: #2563eb;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .back-link:hover,
+    .back-link:focus-visible {
+      text-decoration: underline;
+    }
+
+    .context {
+      max-width: 1050px;
+      margin: 0 0 22px;
+      color: #394147;
+      line-height: 1.5;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(340px, 0.8fr) minmax(650px, 1.7fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .computation {
+      min-height: 500px;
+      padding: 24px;
+      background: #fff;
+      border: 1px solid #c7cdd1;
+    }
+
+    h2 {
+      margin: 0 0 20px;
+      font-size: 20px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: baseline;
+      padding: 15px 0;
+      border-bottom: 1px solid #e0e4e7;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .step strong {
+      font-size: 20px;
+    }
+
+    .result {
+      margin-top: 20px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .comparison {
+      margin-top: 20px;
+      padding: 14px 16px;
+      background: #f1f6ff;
+      border-left: 4px solid var(--lower);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      line-height: 1.65;
+    }
+
+    .comparison strong {
+      color: var(--lower);
+    }
+
+    .note {
+      margin: 16px 0 0;
+      color: #505960;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    #pi-chart {
+      width: 100%;
+      min-height: 500px;
+      display: block;
+      background: #fff;
+      border: 1px solid #c7cdd1;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .label {
+      font-size: 13px;
+      fill: #222;
+    }
+
+    .tick {
+      font-size: 11px;
+      fill: #42484c;
+    }
+
+    @media (max-width: 1050px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      #pi-chart {
+        min-height: 430px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      header {
+        align-items: flex-start;
+        flex-direction: column-reverse;
+      }
+
+      h1 {
+        font-size: 23px;
+      }
+
+      .computation {
+        min-height: 0;
+      }
+
+      #pi-chart {
+        min-width: 850px;
+      }
+
+      .chart-scroll {
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Aryabhata's approximation of π</h1>
+      <a class="back-link" href="jya-animation.html">← All diagrams</a>
+    </header>
+    <p class="context">
+      The Aryabhatiya records the arithmetic rule below, giving circumference 62,832 for diameter 20,000.
+      It does not record a polygon derivation. The polygon table is a comparison with a classical method;
+      the 384-sided calculation is associated with Bhaskara II.
+    </p>
+    <div class="layout">
+      <section class="computation" aria-labelledby="computation-title">
+        <h2 id="computation-title">Documented computation</h2>
+        <div class="step"><span>100 + 4</span><strong>104</strong></div>
+        <div class="step"><span>104 × 8</span><strong>832</strong></div>
+        <div class="step"><span>832 + 62,000</span><strong>62,832</strong></div>
+        <div class="step"><span>circumference ÷ diameter</span><strong>62,832 ÷ 20,000</strong></div>
+        <div class="result">π ≈ 3.1416</div>
+        <div class="comparison">
+          <div>Aryabhata&nbsp;&nbsp;3.1416000000</div>
+          <div>Modern π&nbsp;&nbsp;&nbsp;3.1415926536</div>
+          <div>Difference&nbsp;&nbsp;0.0000073464</div>
+          <div><strong>Accuracy&nbsp;&nbsp;&nbsp;&nbsp;99.999766%</strong></div>
+        </div>
+        <p class="note">
+          The values agree through 3.141. They first differ at the fourth decimal place:
+          6 in Aryabhata's value and 5 in modern π.
+        </p>
+      </section>
+      <div class="chart-scroll">
+        <svg id="pi-chart" viewBox="0 0 1050 500" role="img"
+          aria-label="Inscribed and circumscribed polygon estimates of pi from 6 to 384 sides"></svg>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const svg = document.getElementById("pi-chart");
+    const ns = "http://www.w3.org/2000/svg";
+
+    function el(name, attrs = {}, value = "") {
+      const node = document.createElementNS(ns, name);
+      for (const [key, attrValue] of Object.entries(attrs)) node.setAttribute(key, attrValue);
+      if (value) node.textContent = value;
+      svg.appendChild(node);
+      return node;
+    }
+
+    function drawChart() {
+      const estimates = [6, 12, 24, 48, 96, 192, 384].map(sides => ({
+        sides,
+        lower: sides * Math.sin(Math.PI / sides),
+        upper: sides * Math.tan(Math.PI / sides)
+      }));
+      const left = 52;
+      const right = 998;
+      const rowTop = 146;
+      const rowHeight = 34;
+      const columns = {
+        sides: 82,
+        lower: 285,
+        relation: 505,
+        upper: 725,
+        width: 945
+      };
+
+      el("text", { x: left, y: 32, class: "title", "text-anchor": "start" },
+        "Polygons inside and outside a circle");
+      el("text", { x: left, y: 58, class: "label", "text-anchor": "start" },
+        "Inside polygon perimeter < circle circumference < outside polygon perimeter");
+      el("text", {
+        x: left, y: 82, class: "label", "text-anchor": "start", fill: "var(--lower)"
+      }, "More sides make the inside estimate rise toward π.");
+      el("text", {
+        x: left + 420, y: 82, class: "label", "text-anchor": "start", fill: "var(--upper)"
+      }, "More sides make the outside estimate fall toward π.");
+      el("text", { x: left, y: 108, class: "label", "text-anchor": "start" },
+        "Together they trap π inside an increasingly narrow numerical interval.");
+
+      el("rect", {
+        x: left, y: 114, width: right - left, height: 32,
+        fill: "#f1f3f5"
+      });
+      [
+        [columns.sides, "sides", "middle"],
+        [columns.lower, "inside / lower", "middle"],
+        [columns.relation, "relationship", "middle"],
+        [columns.upper, "outside / upper", "middle"],
+        [columns.width, "interval width", "end"]
+      ].forEach(([x, label, anchor]) => {
+        el("text", {
+          x, y: 135, class: "label", "text-anchor": anchor, "font-weight": 700
+        }, label);
+      });
+
+      estimates.forEach((point, index) => {
+        const y = rowTop + rowHeight * index;
+        const middle = y + 22;
+        if (index % 2 === 1) {
+          el("rect", {
+            x: left, y, width: right - left, height: rowHeight, fill: "#fafbfc"
+          });
+        }
+        el("line", {
+          x1: left, y1: y + rowHeight, x2: right, y2: y + rowHeight,
+          stroke: "var(--grid)", "stroke-width": 1
+        });
+        el("text", {
+          x: columns.sides, y: middle, class: "label", "text-anchor": "middle"
+        }, String(point.sides));
+        el("text", {
+          x: columns.lower, y: middle, class: "label", "text-anchor": "middle",
+          fill: "var(--lower)"
+        }, point.lower.toFixed(7));
+        el("text", {
+          x: columns.relation, y: middle, class: "label", "text-anchor": "middle"
+        }, "<  π  <");
+        el("text", {
+          x: columns.upper, y: middle, class: "label", "text-anchor": "middle",
+          fill: "var(--upper)"
+        }, point.upper.toFixed(7));
+        el("text", {
+          x: columns.width, y: middle, class: "label", "text-anchor": "end"
+        }, (point.upper - point.lower).toFixed(7));
+      });
+
+      const calloutY = 402;
+      el("rect", {
+        x: left, y: calloutY, width: right - left, height: 72,
+        fill: "#fff7ed", stroke: "var(--upper)", "stroke-width": 1
+      });
+      el("text", {
+        x: left + 16, y: calloutY + 23, class: "label", "text-anchor": "start",
+        "font-weight": 700
+      }, "At 384 sides:  3.1415576  <  π  <  3.1416627");
+      el("text", {
+        x: left + 16, y: calloutY + 45, class: "label", "text-anchor": "start"
+      }, "Aryabhata's 3.1416000 lies inside this interval.");
+      el("text", {
+        x: left + 16, y: calloutY + 63, class: "tick", "text-anchor": "start",
+        fill: "var(--target)"
+      }, "Comparison only: this does not establish that Aryabhata used the polygon method.");
+    }
+
+    drawChart();
+  </script>
+</body>
+</html>

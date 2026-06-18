@@ -27,7 +27,7 @@ case class JyaJsonData(
 )
 
 object JyaJson {
-  val defaultOutput: Path = Path.of("data", "jya-points.json")
+  val defaultOutput: Path = Path.of("docs", "data", "jya-points.json")
 
   def data(steps: Int = 24): JyaJsonData = {
     val points = JyaSimulation.run(steps)

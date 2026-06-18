@@ -306,7 +306,7 @@
 
     restart.addEventListener("click", play);
 
-    fetch("../data/jya-points.json")
+    fetch("data/jya-points.json")
       .then(response => {
         if (!response.ok) throw new Error(`Could not load JSON: ${response.status}`);
         return response.json();
